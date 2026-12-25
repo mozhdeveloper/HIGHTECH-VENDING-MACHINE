@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { FAMILIES } from "@/data/machines";
-import { SITE, whatsappUrl } from "@/data/site";
+import WeChat from "@/components/WeChat";
+import { SITE } from "@/data/site";
 import { CONTACT_LIMITS, HONEYPOT_FIELD } from "@/lib/contactForm";
 
 const TOPICS = [...FAMILIES.map((f) => f.name), "A machine in my own brand", "Something else"];
@@ -65,12 +66,8 @@ export default function Contact({ machine }: { machine?: string }) {
           <ul className="mt-8 space-y-4">
             <li><a className="plain-link break-all" href={`mailto:${SITE.email}`}>{SITE.email}</a></li>
             <li><a className="plain-link" href={`tel:${SITE.phone}`}>{SITE.phoneLabel}</a></li>
-            <li>
-              <a className="plain-link" href={whatsappUrl(machine && `Hello, I would like a quote for ${machine}.`)}>
-                Message us on WhatsApp
-              </a>
-            </li>
           </ul>
+          <WeChat />
         </div>
 
         {sentTo ? (
@@ -94,8 +91,8 @@ export default function Contact({ machine }: { machine?: string }) {
             <Field label="Company (optional)" id="contact-company">
               <input {...bind("company")} className="field" autoComplete="organization" maxLength={CONTACT_LIMITS.company} />
             </Field>
-            <Field label="Phone or WhatsApp (optional)" id="contact-phone">
-              <input {...bind("phone")} className="field" type="tel" autoComplete="tel" maxLength={CONTACT_LIMITS.phone} />
+            <Field label="Phone or WeChat ID (optional)" id="contact-phone">
+              <input {...bind("phone")} className="field" autoComplete="tel" maxLength={CONTACT_LIMITS.phone} />
             </Field>
             <Field label="What are you interested in? (optional)" id="contact-interest" wide>
               <select {...bind("interest")} className="field">

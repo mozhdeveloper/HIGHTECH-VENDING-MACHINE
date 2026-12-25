@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { FAMILIES } from "@/data/machines";
-import { LEGAL_LINKS, SITE, SOCIAL_LINKS, whatsappUrl } from "@/data/site";
+import { LEGAL_LINKS, SITE, SOCIAL_LINKS } from "@/data/site";
 
 export default function Footer() {
   const extra = [...SOCIAL_LINKS.map((s) => ({ label: s.name, href: s.href })), ...LEGAL_LINKS];
@@ -21,7 +21,9 @@ export default function Footer() {
         <ul className="space-y-3">
           <li><a className="break-all underline-offset-4 hover:underline" href={`mailto:${SITE.email}`}>{SITE.email}</a></li>
           <li><a className="underline-offset-4 hover:underline" href={`tel:${SITE.phone}`}>{SITE.phoneLabel}</a></li>
-          <li><a className="underline-offset-4 hover:underline" href={whatsappUrl()}>WhatsApp</a></li>
+          {(SITE.wechat.id || SITE.wechat.qr) && (
+            <li><Link className="underline-offset-4 hover:underline" href="/#contact">WeChat</Link></li>
+          )}
           {extra.map((l) => (
             <li key={l.href}><a className="underline-offset-4 hover:underline" href={l.href}>{l.label}</a></li>
           ))}

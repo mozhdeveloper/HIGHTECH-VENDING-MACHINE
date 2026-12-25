@@ -109,7 +109,7 @@ export async function POST(req: Request) {
         ${row("Name", escapeHtml(name), true)}
         ${row("Email", `<a href="mailto:${safeEmail}">${safeEmail}</a>`, false)}
         ${row("Company", escapeHtml(company) || "—", true)}
-        ${row("Phone", escapeHtml(phone) || "—", false)}
+        ${row("Phone or WeChat ID", escapeHtml(phone) || "—", false)}
         ${row("Interest", escapeHtml(interest) || "—", true)}
         ${row("Message", escapeHtml(message), false, "white-space:pre-wrap;")}
       </table>
