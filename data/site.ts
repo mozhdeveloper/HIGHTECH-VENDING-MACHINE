@@ -5,9 +5,6 @@ export const SITE = {
   email: "sales@hightechvendingmachine.com",
   phone: "+8618867805350",
   phoneLabel: "+86 188 6780 5350",
-  // WeChat stays hidden on the site until one of these is filled in.
-  // qr: put the image in public/brand/ and write its path, such as "/brand/wechat-qr.png"
-  wechat: { id: "", qr: "" },
 };
 
 export const NAV_LINKS = [

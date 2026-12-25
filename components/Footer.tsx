@@ -21,9 +21,6 @@ export default function Footer() {
         <ul className="space-y-3">
           <li><a className="break-all underline-offset-4 hover:underline" href={`mailto:${SITE.email}`}>{SITE.email}</a></li>
           <li><a className="underline-offset-4 hover:underline" href={`tel:${SITE.phone}`}>{SITE.phoneLabel}</a></li>
-          {(SITE.wechat.id || SITE.wechat.qr) && (
-            <li><Link className="underline-offset-4 hover:underline" href="/#contact">WeChat</Link></li>
-          )}
           {extra.map((l) => (
             <li key={l.href}><a className="underline-offset-4 hover:underline" href={l.href}>{l.label}</a></li>
           ))}

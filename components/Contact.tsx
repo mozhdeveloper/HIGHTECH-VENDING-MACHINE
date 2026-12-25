@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { FAMILIES } from "@/data/machines";
-import WeChat from "@/components/WeChat";
 import { SITE } from "@/data/site";
 import { CONTACT_LIMITS, HONEYPOT_FIELD } from "@/lib/contactForm";
 
@@ -67,7 +66,6 @@ export default function Contact({ machine }: { machine?: string }) {
             <li><a className="plain-link break-all" href={`mailto:${SITE.email}`}>{SITE.email}</a></li>
             <li><a className="plain-link" href={`tel:${SITE.phone}`}>{SITE.phoneLabel}</a></li>
           </ul>
-          <WeChat />
         </div>
 
         {sentTo ? (
@@ -91,8 +89,8 @@ export default function Contact({ machine }: { machine?: string }) {
             <Field label="Company (optional)" id="contact-company">
               <input {...bind("company")} className="field" autoComplete="organization" maxLength={CONTACT_LIMITS.company} />
             </Field>
-            <Field label="Phone or WeChat ID (optional)" id="contact-phone">
-              <input {...bind("phone")} className="field" autoComplete="tel" maxLength={CONTACT_LIMITS.phone} />
+            <Field label="Phone (optional)" id="contact-phone">
+              <input {...bind("phone")} className="field" type="tel" autoComplete="tel" maxLength={CONTACT_LIMITS.phone} />
             </Field>
             <Field label="What are you interested in? (optional)" id="contact-interest" wide>
               <select {...bind("interest")} className="field">
