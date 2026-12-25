@@ -10,7 +10,7 @@ export const SITE = {
 export const NAV_LINKS = [
   { label: "Machines", href: "/machines" },
   { label: "Payment", href: "/#payment" },
-  { label: "Your brand", href: "/#your-brand" },
+  { label: "Design yours", href: "/#your-brand" },
   { label: "Contact", href: "/#contact" },
 ];
 

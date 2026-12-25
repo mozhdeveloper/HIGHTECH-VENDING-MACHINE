@@ -4,8 +4,10 @@ import { useState } from "react";
 import { FAMILIES } from "@/data/machines";
 import { SITE } from "@/data/site";
 import { CONTACT_LIMITS, HONEYPOT_FIELD } from "@/lib/contactForm";
+import { setQuoteDesign, useQuoteDesign } from "@/lib/quoteDesign";
 
-const TOPICS = [...FAMILIES.map((f) => f.name), "A machine in my own brand", "Something else"];
+const OWN_BRAND = "A machine in my own brand";
+const TOPICS = [...FAMILIES.map((f) => f.name), OWN_BRAND, "Something else"];
 
 /** `machine` pre-selects the machine the visitor is looking at. */
 export default function Contact({ machine }: { machine?: string }) {
@@ -22,6 +24,8 @@ export default function Contact({ machine }: { machine?: string }) {
   const [state, setState] = useState<"idle" | "sending" | "error">("idle");
   const [sentTo, setSentTo] = useState("");
   const [error, setError] = useState("");
+  const design = useQuoteDesign();
+  const interest = form.interest || (design ? OWN_BRAND : "");
 
   const bind = (name: keyof typeof empty) => ({
     id: `contact-${name}`,
@@ -38,7 +42,7 @@ export default function Contact({ machine }: { machine?: string }) {
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, interest, designSummary: design?.summary, designPicture: design?.picture }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -47,6 +51,7 @@ export default function Contact({ machine }: { machine?: string }) {
       }
       setSentTo(form.email);
       setForm(empty);
+      setQuoteDesign(null);
       setState("idle");
     } catch {
       setError("Your message was not sent. Check your connection and try again.");
@@ -93,12 +98,23 @@ export default function Contact({ machine }: { machine?: string }) {
               <input {...bind("phone")} className="field" type="tel" autoComplete="tel" maxLength={CONTACT_LIMITS.phone} />
             </Field>
             <Field label="What are you interested in? (optional)" id="contact-interest" wide>
-              <select {...bind("interest")} className="field">
+              <select {...bind("interest")} value={interest} className="field">
                 <option value="">Choose one</option>
                 {machine && <option>{machine}</option>}
                 {TOPICS.map((t) => <option key={t}>{t}</option>)}
               </select>
             </Field>
+            {design && (
+              <div role="status" className="flex items-center gap-5 bg-ice p-4 sm:col-span-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={design.picture} alt="Your machine design" width={820} height={1130} className="w-24 shrink-0" />
+                <div className="min-w-0">
+                  <p className="font-semibold">Your design goes with this request</p>
+                  <p className="mt-1 break-words text-slate">{design.summary}.</p>
+                  <button type="button" className="plain-link mt-2" onClick={() => setQuoteDesign(null)}>Remove design</button>
+                </div>
+              </div>
+            )}
             <Field label="Message" id="contact-message" wide>
               <textarea {...bind("message")} className="field" rows={5} required maxLength={CONTACT_LIMITS.message} />
             </Field>
