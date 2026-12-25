@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { Zap, MapPin, Phone, Mail } from "lucide-react";
-import { COMPANY, NAV_LINKS, INDUSTRIES } from "@/data/mockData";
+import { COMPANY, NAV_LINKS, INDUSTRIES, LEGAL_LINKS } from "@/data/mockData";
 
 export default function Footer() {
   const [logoErr, setLogoErr] = useState(false);
@@ -63,7 +63,7 @@ export default function Footer() {
             {INDUSTRIES.map((i) => (
               <li key={i.label}>
                 <a
-                  href="#"
+                  href="#industries"
                   className="text-slate-600 hover:text-slate-900 transition-colors"
                 >
                   {i.label}
@@ -95,11 +95,15 @@ export default function Footer() {
 
       <div className="mx-auto max-w-7xl px-6 mt-12 pt-6 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
         <p>© {new Date().getFullYear()} {COMPANY.name}. All rights reserved.</p>
-        <div className="flex gap-5">
-          <a href="#" className="hover:text-slate-900">Privacy Policy</a>
-          <a href="#" className="hover:text-slate-900">Terms of Service</a>
-          <a href="#" className="hover:text-slate-900">Cookies</a>
-        </div>
+        {LEGAL_LINKS.length > 0 && (
+          <div className="flex gap-5">
+            {LEGAL_LINKS.map((l) => (
+              <a key={l.label} href={l.href} className="hover:text-slate-900">
+                {l.label}
+              </a>
+            ))}
+          </div>
+        )}
       </div>
     </footer>
   );

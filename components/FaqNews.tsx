@@ -24,25 +24,34 @@ export default function FaqNews() {
           </p>
 
           <ul className="mt-8 space-y-3">
-            {NEWS_ARTICLES.map((n) => (
-              <li key={n.title}>
-                <a
-                  href={n.href}
-                  className="group flex items-start justify-between gap-4 p-5 rounded-2xl bg-white border border-slate-100 hover:border-blue-200 hover:shadow-soft transition-all"
-                >
-                  <div>
-                    <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500">
-                      <Calendar className="w-3.5 h-3.5" />
-                      {n.date}
-                    </div>
-                    <div className="mt-1.5 font-bold text-slate-900 group-hover:text-slate-900 transition-colors">
-                      {n.title}
-                    </div>
+            {NEWS_ARTICLES.map((n) => {
+              const card =
+                "flex items-start justify-between gap-4 p-5 rounded-2xl bg-white border border-slate-100";
+              const content = (
+                <div>
+                  <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+                    <Calendar className="w-3.5 h-3.5" />
+                    {n.date}
                   </div>
-                  <ArrowUpRight className="w-5 h-5 text-slate-400 group-hover:text-slate-900 shrink-0 mt-1" />
-                </a>
-              </li>
-            ))}
+                  <div className="mt-1.5 font-bold text-slate-900">{n.title}</div>
+                </div>
+              );
+              return (
+                <li key={n.title}>
+                  {n.href ? (
+                    <a
+                      href={n.href}
+                      className={`group ${card} hover:border-blue-200 hover:shadow-soft transition-all`}
+                    >
+                      {content}
+                      <ArrowUpRight className="w-5 h-5 text-slate-400 group-hover:text-slate-900 shrink-0 mt-1" />
+                    </a>
+                  ) : (
+                    <div className={card}>{content}</div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </div>
 

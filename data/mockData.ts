@@ -12,13 +12,13 @@ export const COMPANY = {
   whatsapp: "+8618867805350",
 };
 
-export const SOCIAL_LINKS = [
-  { name: "Facebook", href: "#" },
-  { name: "LinkedIn", href: "#" },
-  { name: "Instagram", href: "#" },
-  { name: "YouTube", href: "#" },
-  { name: "X", href: "#" },
-];
+// Only links with a real destination belong here; empty lists are hidden.
+// Supported names: Facebook, LinkedIn, Instagram, YouTube, X.
+// Example: { name: "LinkedIn", href: "https://www.linkedin.com/company/..." }
+export const SOCIAL_LINKS: { name: string; href: string }[] = [];
+
+// Example: { label: "Privacy Policy", href: "/privacy" }
+export const LEGAL_LINKS: { label: string; href: string }[] = [];
 
 export const NAV_LINKS = [
   { label: "Home", href: "#home" },
@@ -453,26 +453,23 @@ export const ABOUT_TEXT = {
 // -----------------------------------------------------------------------------
 // News & FAQ (Section 9)
 // -----------------------------------------------------------------------------
-export const NEWS_ARTICLES = [
+// Add `href` to an article to make it clickable.
+export const NEWS_ARTICLES: { date: string; title: string; href?: string }[] = [
   {
     date: "May 12, 2026",
     title: "HIGHTECH unveils next-gen AI vending platform at RetailCon",
-    href: "#",
   },
   {
     date: "Apr 28, 2026",
     title: "New EcoSmart Outdoor line achieves Energy Star certification",
-    href: "#",
   },
   {
     date: "Apr 04, 2026",
     title: "Case study: 38% revenue lift across 120 campus deployments",
-    href: "#",
   },
   {
     date: "Mar 17, 2026",
     title: "Now supporting Apple Tap to Pay and Google Wallet on iOS/Android",
-    href: "#",
   },
 ];
 

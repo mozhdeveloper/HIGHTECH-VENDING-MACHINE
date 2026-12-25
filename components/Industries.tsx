@@ -29,7 +29,7 @@ const ICONS = {
 
 export default function Industries() {
   return (
-    <section className="bg-white py-20 lg:py-24">
+    <section id="industries" className="bg-white py-20 lg:py-24">
       <div className="mx-auto max-w-7xl px-6">
         <div className="text-center max-w-2xl mx-auto">
           <span className="text-sm font-semibold tracking-wider text-slate-900 uppercase">

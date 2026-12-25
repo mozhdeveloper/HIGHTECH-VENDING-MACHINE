@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { MapPin, Phone, Mail, MessageCircle, Send, CheckCircle, AlertCircle, Loader2 } from "lucide-react";
 import { COMPANY } from "@/data/mockData";
+import { CONTACT_LIMITS, HONEYPOT_FIELD } from "@/lib/contactForm";
 
 const INTERESTS = [
   "Standard Vending Machine",
@@ -24,6 +25,7 @@ export default function Contact() {
     phone: "",
     interest: "",
     message: "",
+    [HONEYPOT_FIELD]: "",
   });
   const [state, setState] = useState<FormState>("idle");
   const [errorMsg, setErrorMsg] = useState("");
@@ -52,7 +54,7 @@ export default function Contact() {
         setState("error");
       } else {
         setState("success");
-        setForm({ name: "", email: "", company: "", phone: "", interest: "", message: "" });
+        setForm({ name: "", email: "", company: "", phone: "", interest: "", message: "", [HONEYPOT_FIELD]: "" });
       }
     } catch {
       setErrorMsg("Network error. Please check your connection and try again.");
@@ -172,6 +174,17 @@ export default function Contact() {
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
+                {/* Spam trap: hidden from people and screen readers, tempting to bots */}
+                <div className="hidden" aria-hidden="true">
+                  <input
+                    name={HONEYPOT_FIELD}
+                    value={form[HONEYPOT_FIELD]}
+                    onChange={handleChange}
+                    tabIndex={-1}
+                    autoComplete="off"
+                  />
+                </div>
+
                 {/* Row 1: Name + Email */}
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
@@ -181,6 +194,7 @@ export default function Contact() {
                     <input
                       name="name"
                       value={form.name}
+                      maxLength={CONTACT_LIMITS.name}
                       onChange={handleChange}
                       required
                       placeholder="John Smith"
@@ -195,6 +209,7 @@ export default function Contact() {
                       name="email"
                       type="email"
                       value={form.email}
+                      maxLength={CONTACT_LIMITS.email}
                       onChange={handleChange}
                       required
                       placeholder="john@company.com"
@@ -212,6 +227,7 @@ export default function Contact() {
                     <input
                       name="company"
                       value={form.company}
+                      maxLength={CONTACT_LIMITS.company}
                       onChange={handleChange}
                       placeholder="Acme Corp"
                       className="w-full px-4 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent transition"
@@ -224,6 +240,7 @@ export default function Contact() {
                     <input
                       name="phone"
                       value={form.phone}
+                      maxLength={CONTACT_LIMITS.phone}
                       onChange={handleChange}
                       placeholder="+1 555 000 0000"
                       className="w-full px-4 py-2.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent transition"
@@ -259,6 +276,7 @@ export default function Contact() {
                   <textarea
                     name="message"
                     value={form.message}
+                    maxLength={CONTACT_LIMITS.message}
                     onChange={handleChange}
                     required
                     rows={5}
