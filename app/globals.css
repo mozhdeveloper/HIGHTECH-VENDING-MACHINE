@@ -2,26 +2,75 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap");
-
-:root {
-  --background: 255 255 255;
-  --foreground: 15 23 42;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5.5rem;
+  }
+  body {
+    @apply bg-white font-sans text-[1.0625rem] leading-relaxed text-ink antialiased;
+  }
+  /* Headings use the wide cut of the typeface, to sit with the wide logo lettering. */
+  h1,
+  h2,
+  h3 {
+    font-stretch: 125%;
+    @apply font-bold;
+    text-wrap: balance;
+  }
+  h1 {
+    @apply text-[clamp(2.5rem,5.4vw,4.75rem)] leading-[1.02] tracking-[-0.025em];
+  }
+  h2 {
+    @apply text-[clamp(1.75rem,3.2vw,2.75rem)] leading-[1.1] tracking-[-0.015em];
+  }
+  h3 {
+    @apply text-xl leading-snug;
+  }
+  :focus-visible {
+    outline: 3px solid #0a50b4;
+    outline-offset: 3px;
+  }
 }
 
-html,
-body {
-  background-color: rgb(var(--background));
-  color: rgb(var(--foreground));
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+@layer components {
+  .page {
+    @apply mx-auto w-full max-w-page px-5 sm:px-8;
+  }
+  /* The main button is drawn like the PUSH flap on the machines: a black plate with an inset frame. */
+  .push {
+    @apply relative inline-flex min-h-[3.5rem] items-center justify-center rounded-md bg-ink px-8 text-center font-semibold text-white transition-transform duration-100 active:translate-y-0.5 disabled:opacity-60;
+    font-stretch: 112%;
+  }
+  .push::before {
+    content: "";
+    @apply pointer-events-none absolute inset-[5px] rounded border-2 border-white/80 transition-colors;
+  }
+  .push:hover::before {
+    @apply border-amber;
+  }
+  /* Fades the cropped floor shadow at the sides of a studio photo. */
+  .soft-edge {
+    mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+  }
+  .plain-link {
+    @apply font-semibold underline decoration-2 underline-offset-4 hover:decoration-4;
+  }
+  .field {
+    @apply w-full rounded-md border border-slate/60 bg-white px-4 py-3 text-base text-ink focus:border-cobalt;
+  }
+  .chip {
+    @apply inline-flex min-h-[2.75rem] cursor-pointer items-center rounded-md border border-slate/50 bg-white px-4 text-base font-medium hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white;
+  }
 }
 
-* {
-  scroll-behavior: smooth;
-}
-
-::selection {
-  background-color: rgba(37, 99, 235, 0.15);
-  color: #1e3a8a;
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
 }

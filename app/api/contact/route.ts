@@ -1,56 +1,104 @@
 import { NextResponse } from "next/server";
 import nodemailer from "nodemailer";
+import { CONTACT_LIMITS, HONEYPOT_FIELD } from "@/lib/contactForm";
+
+const RECIPIENT = "sales@hightechvendingmachine.com";
+const MAX_BODY_CHARS = 20_000;
+
+// --- Rate limiting ---
+// Held in memory, so each server instance counts separately. It slows down
+// simple floods; a shared store or Vercel Firewall rule is needed for more.
+const RATE_LIMIT = 5;
+const RATE_WINDOW_MS = 10 * 60 * 1000;
+const MAX_TRACKED_IPS = 5_000;
+const recentByIp = new Map<string, number[]>();
+
+function isRateLimited(ip: string): boolean {
+  const now = Date.now();
+  const recent = (recentByIp.get(ip) ?? []).filter((t) => now - t < RATE_WINDOW_MS);
+  if (recent.length >= RATE_LIMIT) return true;
+
+  // Re-inserting keeps the map ordered by last use, so the oldest is evicted.
+  recentByIp.delete(ip);
+  recentByIp.set(ip, [...recent, now]);
+  if (recentByIp.size > MAX_TRACKED_IPS) {
+    const oldest = recentByIp.keys().next().value;
+    if (oldest !== undefined) recentByIp.delete(oldest);
+  }
+  return false;
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function fail(error: string, status: number) {
+  return NextResponse.json({ error }, { status });
+}
 
 export async function POST(req: Request) {
-  const body = await req.json();
-  const { name, email, company, phone, interest, message } = body;
+  // --- Parse ---
+  let body: Record<string, unknown>;
+  try {
+    const raw = await req.text();
+    if (raw.length > MAX_BODY_CHARS) return fail("Your message is too long.", 413);
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null) throw new Error("not an object");
+    body = parsed as Record<string, unknown>;
+  } catch {
+    return fail("Invalid request.", 400);
+  }
+
+  const text = (key: string) => {
+    const value = body[key];
+    return typeof value === "string" ? value.trim() : "";
+  };
+  const oneLine = (key: string) => text(key).replace(/\s+/g, " ");
+
+  // --- Spam trap ---
+  // People never see this field. Return an error rather than a fake success, so
+  // a real visitor whose browser filled it in still knows to contact us directly.
+  if (text(HONEYPOT_FIELD)) {
+    return fail(`We couldn't send your message. Please email ${RECIPIENT} instead.`, 400);
+  }
 
   // --- Validation ---
-  if (!name?.trim() || !email?.trim() || !message?.trim()) {
-    return NextResponse.json(
-      { error: "Name, email, and message are required." },
-      { status: 400 }
-    );
+  const fields = {
+    name: oneLine("name"),
+    email: text("email"),
+    company: oneLine("company"),
+    phone: oneLine("phone"),
+    interest: oneLine("interest"),
+    message: text("message"),
+  };
+  const { name, email, company, phone, interest, message } = fields;
+
+  if (!name || !email || !message) {
+    return fail("Name, email, and message are required.", 400);
   }
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailRegex.test(email)) {
-    return NextResponse.json(
-      { error: "Please enter a valid email address." },
-      { status: 400 }
-    );
+  for (const key of Object.keys(CONTACT_LIMITS) as (keyof typeof CONTACT_LIMITS)[]) {
+    if (fields[key].length > CONTACT_LIMITS[key]) {
+      return fail(`The ${key} field is too long (max ${CONTACT_LIMITS[key]} characters).`, 400);
+    }
+  }
+  // Excluding list and quoting characters keeps this to a single plain address.
+  if (!/^[^\s@,;:<>()[\]"\\]+@[^\s@,;:<>()[\]"\\]+\.[^\s@,;:<>()[\]"\\]+$/.test(email)) {
+    return fail("Please enter a valid email address.", 400);
   }
 
-  // --- Transporter ---
-  // In development, use Ethereal (fake SMTP) since residential ISPs block outbound SMTP ports.
-  // In production (Vercel), use the real GreenGeeks SMTP credentials from env vars.
-  let transporter: nodemailer.Transporter;
-  let previewUrl: string | false = false;
-  let recipientAddress: string;
-
-  if (process.env.NODE_ENV !== "production") {
-    const testAccount = await nodemailer.createTestAccount();
-    recipientAddress = testAccount.user;   // Ethereal captures it in its own inbox
-    transporter = nodemailer.createTransport({
-      host: "smtp.ethereal.email",
-      port: 587,
-      secure: false,
-      auth: { user: testAccount.user, pass: testAccount.pass },
-    });
-  } else {
-    recipientAddress = "sales@hightechvendingmachine.com";
-    const port = Number(process.env.SMTP_PORT ?? 587);
-    transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port,
-      secure: false,
-      requireTLS: true,
-      auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS,
-      },
-      tls: { rejectUnauthorized: false },
-    });
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+  if (isRateLimited(ip)) {
+    return fail("Too many messages sent. Please try again in a few minutes.", 429);
   }
+
+  const row = (label: string, value: string, shaded: boolean, extra = "") =>
+    `<tr${shaded ? ' style="background:#f8fafc;"' : ""}><td style="padding:12px 24px;font-weight:bold;width:140px;vertical-align:top;">${label}</td><td style="padding:12px 24px;${extra}">${value}</td></tr>`;
+  const safeEmail = escapeHtml(email);
 
   const html = `
     <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">
@@ -58,52 +106,63 @@ export async function POST(req: Request) {
         New Inquiry — HIGHTECH Vending Machine
       </h2>
       <table style="width:100%;border-collapse:collapse;font-size:14px;">
-        <tr style="background:#f8fafc;"><td style="padding:12px 24px;font-weight:bold;width:140px;">Name</td><td style="padding:12px 24px;">${name}</td></tr>
-        <tr><td style="padding:12px 24px;font-weight:bold;">Email</td><td style="padding:12px 24px;"><a href="mailto:${email}">${email}</a></td></tr>
-        <tr style="background:#f8fafc;"><td style="padding:12px 24px;font-weight:bold;">Company</td><td style="padding:12px 24px;">${company || "—"}</td></tr>
-        <tr><td style="padding:12px 24px;font-weight:bold;">Phone</td><td style="padding:12px 24px;">${phone || "—"}</td></tr>
-        <tr style="background:#f8fafc;"><td style="padding:12px 24px;font-weight:bold;">Interest</td><td style="padding:12px 24px;">${interest || "—"}</td></tr>
-        <tr><td style="padding:12px 24px;font-weight:bold;vertical-align:top;">Message</td><td style="padding:12px 24px;white-space:pre-wrap;">${message}</td></tr>
+        ${row("Name", escapeHtml(name), true)}
+        ${row("Email", `<a href="mailto:${safeEmail}">${safeEmail}</a>`, false)}
+        ${row("Company", escapeHtml(company) || "—", true)}
+        ${row("Phone", escapeHtml(phone) || "—", false)}
+        ${row("Interest", escapeHtml(interest) || "—", true)}
+        ${row("Message", escapeHtml(message), false, "white-space:pre-wrap;")}
       </table>
       <p style="background:#f1f5f9;padding:12px 24px;margin:0;font-size:12px;color:#64748b;">
         Sent via hightechvendingmachine.com contact form
       </p>
     </div>
   `;
-
-  const fromAddress =
-    process.env.NODE_ENV !== "production"
-      ? undefined                          // Ethereal fills this automatically
-      : `"HIGHTECH Contact Form" <${process.env.SMTP_USER}>`;
+  const mail = {
+    replyTo: email,
+    subject: `New Inquiry from ${name}${interest ? ` — ${interest}` : ""}`,
+    html,
+  };
 
   try {
-    const info = await transporter.sendMail({
-      from: fromAddress,
-      to: recipientAddress,
-      replyTo: email,
-      subject: `New Inquiry from ${name}${interest ? ` — ${interest}` : ""}`,
-      html,
-    });
-
+    // In development, use Ethereal (fake SMTP) since residential ISPs block outbound SMTP ports.
     if (process.env.NODE_ENV !== "production") {
-      previewUrl = nodemailer.getTestMessageUrl(info);
+      const testAccount = await nodemailer.createTestAccount();
+      const info = await nodemailer
+        .createTransport({
+          host: "smtp.ethereal.email",
+          port: 587,
+          secure: false,
+          auth: { user: testAccount.user, pass: testAccount.pass },
+        })
+        .sendMail({ ...mail, from: testAccount.user, to: testAccount.user });
+      const previewUrl = nodemailer.getTestMessageUrl(info);
       console.log("📧 Ethereal preview URL:", previewUrl);
+      return NextResponse.json({ success: true, previewUrl });
     }
 
-    return NextResponse.json({
-      success: true,
-      ...(previewUrl ? { previewUrl } : {}),
-    });
+    // In production (Vercel), use the real SMTP credentials from env vars.
+    const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS } = process.env;
+    if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
+      throw new Error("SMTP_HOST, SMTP_USER and SMTP_PASS must be set");
+    }
+    await nodemailer
+      .createTransport({
+        host: SMTP_HOST,
+        port: Number(SMTP_PORT ?? 587),
+        secure: false,
+        requireTLS: true,
+        auth: { user: SMTP_USER, pass: SMTP_PASS },
+      })
+      .sendMail({
+        ...mail,
+        from: `"HIGHTECH Contact Form" <${SMTP_USER}>`,
+        to: RECIPIENT,
+      });
+    return NextResponse.json({ success: true });
   } catch (err: unknown) {
-    const e = err as { code?: string; message?: string; command?: string };
-    console.error("SMTP error:", err);
-    // TODO: remove debug fields before final launch
-    return NextResponse.json(
-      {
-        error: "Failed to send message. Please try again later.",
-        _debug: { code: e.code, message: e.message, command: e.command },
-      },
-      { status: 500 }
-    );
+    // Details go to the server log only, never to the visitor.
+    console.error("Contact form send failed:", err);
+    return fail("Failed to send message. Please try again later.", 500);
   }
 }
