@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import nodemailer from "nodemailer";
-import { CONTACT_LIMITS, HONEYPOT_FIELD } from "@/lib/contactForm";
+import { CONTACT_LIMITS, HONEYPOT_FIELD, MAX_DESIGN_PICTURE } from "@/lib/contactForm";
 
 const RECIPIENT = "sales@hightechvendingmachine.com";
 const MAX_BODY_CHARS = 20_000;
@@ -46,7 +46,7 @@ export async function POST(req: Request) {
   let body: Record<string, unknown>;
   try {
     const raw = await req.text();
-    if (raw.length > MAX_BODY_CHARS) return fail("Your message is too long.", 413);
+    if (raw.length > MAX_BODY_CHARS + MAX_DESIGN_PICTURE) return fail("Your message is too long.", 413);
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== "object" || parsed === null) throw new Error("not an object");
     body = parsed as Record<string, unknown>;
@@ -75,8 +75,9 @@ export async function POST(req: Request) {
     phone: oneLine("phone"),
     interest: oneLine("interest"),
     message: text("message"),
+    designSummary: oneLine("designSummary"),
   };
-  const { name, email, company, phone, interest, message } = fields;
+  const { name, email, company, phone, interest, message, designSummary } = fields;
 
   if (!name || !email || !message) {
     return fail("Name, email, and message are required.", 400);
@@ -89,6 +90,16 @@ export async function POST(req: Request) {
   // Excluding list and quoting characters keeps this to a single plain address.
   if (!/^[^\s@,;:<>()[\]"\\]+@[^\s@,;:<>()[\]"\\]+\.[^\s@,;:<>()[\]"\\]+$/.test(email)) {
     return fail("Please enter a valid email address.", 400);
+  }
+
+  // The design picture must really be a JPEG, because it is attached to the email.
+  const picture = text("designPicture");
+  let design: Buffer | null = null;
+  if (picture) {
+    const prefix = "data:image/jpeg;base64,";
+    if (picture.length > MAX_DESIGN_PICTURE) return fail("The design picture is too large.", 413);
+    design = Buffer.from(picture.startsWith(prefix) ? picture.slice(prefix.length) : "", "base64");
+    if (design.length < 4 || design.readUIntBE(0, 3) !== 0xffd8ff) return fail("The design picture is not valid.", 400);
   }
 
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
@@ -112,7 +123,9 @@ export async function POST(req: Request) {
         ${row("Phone", escapeHtml(phone) || "—", false)}
         ${row("Interest", escapeHtml(interest) || "—", true)}
         ${row("Message", escapeHtml(message), false, "white-space:pre-wrap;")}
+        ${designSummary ? row("Machine design", escapeHtml(designSummary), true) : ""}
       </table>
+      ${design ? '<img src="cid:machine-design" alt="Machine design" width="410" style="display:block;margin:0 auto;">' : ""}
       <p style="background:#f1f5f9;padding:12px 24px;margin:0;font-size:12px;color:#64748b;">
         Sent via hightechvendingmachine.com contact form
       </p>
@@ -122,6 +135,9 @@ export async function POST(req: Request) {
     replyTo: email,
     subject: `New Inquiry from ${name}${interest ? ` — ${interest}` : ""}`,
     html,
+    attachments: design
+      ? [{ filename: "machine-design.jpg", content: design, contentType: "image/jpeg", cid: "machine-design" }]
+      : [],
   };
 
   try {

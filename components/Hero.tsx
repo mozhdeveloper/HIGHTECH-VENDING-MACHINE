@@ -2,18 +2,19 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import BrandedMachine, { type Finish } from "./BrandedMachine";
+import BrandedMachine from "./BrandedMachine";
+import Swatches from "./Swatches";
+import { COLORS, isDark } from "@/data/colors";
 import { MACHINES } from "@/data/machines";
+import { HIGHTECH_LOGO } from "@/lib/machineArt";
 
-const FINISHES: { id: Finish; label: string }[] = [
-  { id: "black", label: "Black" },
-  { id: "blue", label: "Blue" },
-];
+const SHOWN = COLORS.filter((c) => c.stage);
 
 export default function Hero() {
-  const [finish, setFinish] = useState<Finish>("black");
+  const [hex, setHex] = useState(SHOWN[0].hex);
+  const color = SHOWN.find((c) => c.hex === hex)!;
   return (
-    <section className={`overflow-hidden transition-colors duration-300 ${finish === "black" ? "bg-amber" : "bg-[#BFD9F5]"}`}>
+    <section className="overflow-hidden transition-colors duration-300" style={{ backgroundColor: color.stage }}>
       <div className="page grid items-center gap-x-8 pt-12 md:grid-cols-[1.15fr_1fr] md:pt-0 lg:min-h-[44rem]">
         <div className="md:py-16">
           <h1>A shop that never closes.</h1>
@@ -25,18 +26,15 @@ export default function Hero() {
             <Link href="/machines" className="push">See all machines</Link>
             <Link href="/#contact" className="plain-link py-2">Get a quote</Link>
           </div>
-          <div role="group" aria-label="Machine color" className="mt-12 flex gap-2">
-            {FINISHES.map((f) => (
-              <button key={f.id} type="button" className="chip gap-3" aria-pressed={finish === f.id} onClick={() => setFinish(f.id)}>
-                <span aria-hidden className={`h-4 w-4 rounded-sm border border-white/70 ${f.id === "black" ? "bg-ink" : "bg-cobalt"}`} />
-                {f.label}
-              </button>
-            ))}
+          <div className="mt-12 flex flex-wrap items-center gap-x-6 gap-y-4">
+            <Swatches colors={SHOWN} value={hex} onChange={setHex} />
+            <Link href="/#your-brand" className="plain-link py-2">Design your own</Link>
           </div>
         </div>
         <BrandedMachine
-          finish={finish}
-          label={`${finish === "black" ? "Black" : "Blue"} HIGHTECH snack and drink machine with the HIGHTECH logo on its side`}
+          color={hex}
+          logo={HIGHTECH_LOGO[isDark(hex) ? "white" : "black"]}
+          label={`${color.name} HIGHTECH snack and drink machine with the HIGHTECH logo on its side`}
           className="mx-auto mt-8 h-[30rem] w-full sm:h-[36rem] md:-mb-2 md:mt-8 lg:h-[43rem]"
         />
       </div>

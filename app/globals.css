@@ -59,6 +59,9 @@
   .field {
     @apply w-full rounded-md border border-slate/60 bg-white px-4 py-3 text-base text-ink focus:border-cobalt;
   }
+  .swatch {
+    @apply h-11 w-11 cursor-pointer rounded-md border border-ink/40 hover:border-ink aria-pressed:border-white aria-pressed:ring-[3px] aria-pressed:ring-ink;
+  }
   .chip {
     @apply inline-flex min-h-[2.75rem] cursor-pointer items-center rounded-md border border-slate/50 bg-white px-4 text-base font-medium hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white;
   }
