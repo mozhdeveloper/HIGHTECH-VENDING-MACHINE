@@ -1,110 +1,33 @@
-"use client";
-
-import { useState } from "react";
-import Image from "next/image";
-import { Zap, MapPin, Phone, Mail } from "lucide-react";
-import { COMPANY, NAV_LINKS, INDUSTRIES, LEGAL_LINKS } from "@/data/mockData";
+import Link from "next/link";
+import { FAMILIES } from "@/data/machines";
+import { LEGAL_LINKS, SITE, SOCIAL_LINKS, whatsappUrl } from "@/data/site";
 
 export default function Footer() {
-  const [logoErr, setLogoErr] = useState(false);
-
+  const extra = [...SOCIAL_LINKS.map((s) => ({ label: s.name, href: s.href })), ...LEGAL_LINKS];
   return (
-    <footer className="bg-slate-100 border-t border-slate-200 pt-16 pb-8">
-      <div className="mx-auto max-w-7xl px-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-10">
-        {/* Company */}
-        <div>
-          <div className="flex items-center gap-2">
-            {logoErr ? (
-              <>
-                <span className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white">
-                  <Zap className="w-5 h-5" />
-                </span>
-                <span className="font-extrabold tracking-tight text-slate-900 text-sm">{COMPANY.name}</span>
-              </>
-            ) : (
-              <div className="relative h-10 w-36">
-                <Image
-                  src="/images/logo.png"
-                  alt={COMPANY.name}
-                  fill
-                  className="object-contain object-left"
-                  onError={() => setLogoErr(true)}
-                />
-              </div>
-            )}
-          </div>
-          <p className="mt-4 text-sm text-slate-600 leading-relaxed">
-            Premium smart vending solutions engineered for the next generation
-            of self-service retail.
-          </p>
-        </div>
-
-        {/* Quick links */}
-        <div>
-          <h4 className="font-bold text-slate-900">Quick Navigation</h4>
-          <ul className="mt-4 space-y-2.5 text-sm">
-            {NAV_LINKS.map((l) => (
-              <li key={l.label}>
-                <a
-                  href={l.href}
-                  className="text-slate-600 hover:text-slate-900 transition-colors"
-                >
-                  {l.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {/* Industries */}
-        <div>
-          <h4 className="font-bold text-slate-900">Solutions by Industry</h4>
-          <ul className="mt-4 space-y-2.5 text-sm">
-            {INDUSTRIES.map((i) => (
-              <li key={i.label}>
-                <a
-                  href="#industries"
-                  className="text-slate-600 hover:text-slate-900 transition-colors"
-                >
-                  {i.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {/* Address */}
-        <div>
-          <h4 className="font-bold text-slate-900">Corporate Address</h4>
-          <ul className="mt-4 space-y-3 text-sm text-slate-600">
-            <li className="flex gap-2.5">
-              <MapPin className="w-4 h-4 text-slate-900 shrink-0 mt-0.5" />
-              {COMPANY.address}
+    <footer className="bg-ink text-white">
+      <div className="page grid gap-12 py-16 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand/logo-stacked-white.svg" alt={SITE.name} width={200} height={169} className="w-[12.5rem]" />
+        <ul className="space-y-3">
+          {FAMILIES.map((f) => (
+            <li key={f.id}>
+              <Link href={`/machines?family=${f.id}`} className="underline-offset-4 hover:underline">
+                {f.name}
+              </Link>
             </li>
-            <li className="flex gap-2.5">
-              <Phone className="w-4 h-4 text-slate-900 shrink-0 mt-0.5" />
-              {COMPANY.phone}
-            </li>
-            <li className="flex gap-2.5">
-              <Mail className="w-4 h-4 text-slate-900 shrink-0 mt-0.5" />
-              {COMPANY.email}
-            </li>
-          </ul>
-        </div>
+          ))}
+        </ul>
+        <ul className="space-y-3">
+          <li><a className="break-all underline-offset-4 hover:underline" href={`mailto:${SITE.email}`}>{SITE.email}</a></li>
+          <li><a className="underline-offset-4 hover:underline" href={`tel:${SITE.phone}`}>{SITE.phoneLabel}</a></li>
+          <li><a className="underline-offset-4 hover:underline" href={whatsappUrl()}>WhatsApp</a></li>
+          {extra.map((l) => (
+            <li key={l.href}><a className="underline-offset-4 hover:underline" href={l.href}>{l.label}</a></li>
+          ))}
+        </ul>
       </div>
-
-      <div className="mx-auto max-w-7xl px-6 mt-12 pt-6 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-        <p>© {new Date().getFullYear()} {COMPANY.name}. All rights reserved.</p>
-        {LEGAL_LINKS.length > 0 && (
-          <div className="flex gap-5">
-            {LEGAL_LINKS.map((l) => (
-              <a key={l.label} href={l.href} className="hover:text-slate-900">
-                {l.label}
-              </a>
-            ))}
-          </div>
-        )}
-      </div>
+      <p className="page pb-10 text-base text-white/70">© {new Date().getFullYear()} {SITE.name}</p>
     </footer>
   );
 }
